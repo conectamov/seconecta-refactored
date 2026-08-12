@@ -41,3 +41,19 @@ When the authentication provider exposes a real Student token:
 Opening the official URL must call `markOfficialVisit`; opening an opportunity
 card must not. Recommendation feedback is a separate signal and must never
 rewrite onboarding preferences directly.
+
+## Opportunity detail cutover
+
+`OpportunityApiService.getDetail()` reads the global content needed by the
+detail page from the canonical backend `Opportunity`: organization, media,
+audience, format, cost, workload, application/program dates, overview,
+requirements, process, benefits, trajectory, guide, timeline, FAQ and discovery
+taxonomy.
+
+Do not fill the current mock-only fields `fitSummary`, `orientation` and
+`recommendationReasons` from the global catalog response. They are outputs of
+the recommendation/Coach layer for the authenticated Student. Likewise,
+`people`, `studentJourneys`, `similar` and `discoveryCategories` come from
+Community or discovery endpoints. Until those endpoints are connected, the UI
+must hide or explicitly mark those sections as unavailable instead of inventing
+catalog facts.

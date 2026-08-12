@@ -54,9 +54,6 @@ export type OpportunityRequirement = {
 };
 
 export type OpportunityEdition = {
-  id?: string | null;
-  editionKey?: string | null;
-  label?: string | null;
   applicationStatus: "open" | "closed" | "upcoming";
   applicationsOpenAt?: string | null;
   applicationsCloseAt?: string | null;
@@ -64,7 +61,7 @@ export type OpportunityEdition = {
   endsAt?: string | null;
   deadlineNote?: string | null;
   timeline: Record<string, unknown>[];
-  source: "edition" | "legacyOpportunityFallback";
+  source: "canonicalOpportunity" | "legacyOpportunityFallback";
 };
 
 export type OpportunityGuide = {
@@ -83,21 +80,46 @@ export type OpportunityDetailApi = {
   id: number;
   slug?: string | null;
   title: string;
-  organization: string;
+  organization?: string | null;
+  organizationLogo?: string | null;
   officialUrl?: string | null;
   coverImage?: string | null;
   type: string;
   location: string;
   educationLevels: string[];
+  targetAudience?: string | null;
+  deliveryFormat?: string | null;
+  costInformation?: string | null;
+  workload?: string | null;
   isFree: boolean;
   competitiveness: string[];
+  applicationStatus: "open" | "closed" | "upcoming";
+  applicationOpensAt?: string | null;
+  applicationClosesAt?: string | null;
+  programStartsAt?: string | null;
+  programEndsAt?: string | null;
+  deadline?: string | null;
+  deadlineNote?: string | null;
   summary: string;
   description: string;
+  idealCandidateSummary?: string | null;
   subjects: string[];
   goals: string[];
+  experienceLevels: string[];
+  preparationHorizons: string[];
+  recurrenceTypes: string[];
   tags: string[];
+  overview: { label: string; value: string; detail?: string | null }[];
   edition: OpportunityEdition;
   requirements: OpportunityRequirement[];
+  applicationProcess: (Record<string, unknown> | string)[];
+  benefits: (Record<string, unknown> | string)[];
+  trajectory: Record<string, unknown>[];
+  guidance: Record<string, unknown>;
+  timeline: Record<string, unknown>[];
+  popularQuestions: Record<string, unknown>[];
+  suggestedQuestions: Record<string, string[]>;
+  references: (Record<string, unknown> | string)[];
   guide: OpportunityGuide;
   stats: {
     preparingStudentCount: number | null;
@@ -105,6 +127,7 @@ export type OpportunityDetailApi = {
     thresholdMet: boolean;
   };
   humanVerified: boolean;
+  lastVerifiedAt?: string | null;
   updatedAt: string;
 };
 
