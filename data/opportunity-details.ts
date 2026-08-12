@@ -48,6 +48,7 @@ const primaryOpportunity: OpportunityDetail = {
   title: "Programa de Verão em Inteligência Artificial",
   organization: "Instituto de Computação Aplicada",
   officialUrl: "https://institutodecomputacaoaplicada.org/programa-de-verao-em-inteligencia-artificial",
+  coverImage: "/yygs-cover.jpg",
   type: "Programa de Verão",
   location: "São Paulo, SP · Híbrido",
   educationLevel: "Ensino Médio",
@@ -163,8 +164,14 @@ export function getOpportunityDetail(id: number): OpportunityDetail | null {
   const detail: OpportunityDetail = {
     ...primaryOpportunity,
     ...catalogItem,
+    coverImage: undefined,
     id,
-    slug: catalogItem.title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""),
+    slug: (() => {
+      const acronym = catalogItem.organization.trim();
+      const uniqueAcronym = /^[A-Z0-9]{2,10}$/.test(acronym)
+        && Object.values(catalogSummaries).filter((item) => item.organization === acronym).length === 1;
+      return (uniqueAcronym ? acronym : catalogItem.title).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+    })(),
     summary: `${catalogItem.title} é uma experiência selecionada pela seConecta para estudantes que querem avançar com orientação e clareza sobre os próximos passos.`,
     description: `${catalogItem.title} oferece uma experiência estruturada para estudantes do Ensino Médio conhecerem a área, desenvolverem habilidades práticas e entenderem os próximos passos possíveis. Consulte a organização responsável para confirmar formato, conteúdo e regras desta edição.`,
     fitSummary: `Faz sentido para estudantes que desejam explorar ${catalogItem.type.toLowerCase()} e transformar interesse em experiência concreta.`,

@@ -2,7 +2,8 @@ import type { OpportunityDetail } from "@/data/opportunity-details";
 import type { JourneyStage, OpportunityJourney } from "@/types/opportunity-journey";
 
 export type JourneyOpportunityItem = {
-  relationship: OpportunityJourney;
+  /** Includes a transient, automatically-derived stage for planner display logic. */
+  relationship: OpportunityJourney & { stage: JourneyStage };
   opportunity: OpportunityDetail;
   daysLeft?: number;
 };

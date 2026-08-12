@@ -20,6 +20,7 @@ type AuthenticationContextValue = {
   session: AuthenticationSession;
   openAuthentication: (reason: AuthenticationReason, onAuthenticated?: () => void, preferredProvider?: AuthenticationProviderId) => void;
   connectAccount: (provider: AuthenticationProviderId) => void;
+  logout: () => void;
 };
 
 const SESSION_KEY = "seconecta:auth-session";
@@ -169,6 +170,14 @@ export function AuthenticationProvider({ children }: { children: React.ReactNode
       setLinkingAccount(true);
       continuationRef.current = undefined;
       setModalOpen(true);
+    },
+    logout: () => {
+      setSession(emptySession);
+      setModalOpen(false);
+      setPreferredProvider(null);
+      setLinkingAccount(false);
+      continuationRef.current = undefined;
+      window.localStorage.removeItem(SESSION_KEY);
     },
   }), [ready, session]);
 

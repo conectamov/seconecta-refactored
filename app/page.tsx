@@ -17,8 +17,11 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import seconectaLogo from "@/assets/seconecta-logo.png";
+import { useAuthentication } from "@/components/auth/authentication-provider";
+import { ComingSoon } from "@/components/coming-soon";
 import { SiteHeader } from "@/components/site-header";
 import { useJourneyOnboarding } from "@/hooks/use-journey-onboarding";
 import "./landing.css";
@@ -111,7 +114,8 @@ function TrajectoryCard({ trajectory, index, decorative = false }: { trajectory:
 }
 
 function TrajectorySection() {
-  return <section className="tl-section tl-trajectories" id="historias">
+  return <section className="tl-section tl-trajectories relative" id="historias">
+    <ComingSoon className="min-h-[560px]">
     <div className="tl-container">
       <Reveal className="tl-trajectories-heading"><div><span className="tl-label">Histórias reais</span><h2>Trajetórias que inspiram.</h2><p>Aprenda com estudantes que percorreram caminhos parecidos com o seu.</p></div><Link href="/historias">Ver todas <ArrowRight size={16} /></Link></Reveal>
     </div>
@@ -120,16 +124,23 @@ function TrajectorySection() {
         {[false, true].flatMap((duplicate) => trajectories.map((trajectory, index) => <TrajectoryCard trajectory={trajectory} index={index} decorative={duplicate} key={`${duplicate}-${trajectory.name}`} />))}
       </div>
     </div>
+    </ComingSoon>
   </section>;
 }
 
 export default function LandingPage() {
+  const router = useRouter();
+  const { ready: authenticationReady, isAuthenticated } = useAuthentication();
   const [faq, setFaq] = useState<number | null>(0);
   const [sent, setSent] = useState(false);
   const [showNewsletterCue, setShowNewsletterCue] = useState(false);
   const wheelLock = useRef(false);
   const { startOnboarding: start } = useJourneyOnboarding();
   const subscribe = (event: FormEvent) => { event.preventDefault(); setSent(true); };
+
+  useEffect(() => {
+    if (authenticationReady && isAuthenticated) router.replace("/jornada");
+  }, [authenticationReady, isAuthenticated, router]);
 
   useEffect(() => {
     const visibleSections = new Set<string>();
@@ -230,6 +241,10 @@ export default function LandingPage() {
     };
   }, []);
 
+  if (!authenticationReady || isAuthenticated) {
+    return <main className="min-h-screen bg-[#fafbf9]"><SiteHeader /><div className="mx-auto mt-20 h-52 w-[min(920px,calc(100%-40px))] animate-pulse rounded-[28px] bg-[#edf2ef]" /></main>;
+  }
+
   return <main className="landing-page">
     <SiteHeader />
 
@@ -283,10 +298,14 @@ export default function LandingPage() {
 
     <TrajectorySection />
 
-    <section className="tl-section tl-community tl-community-compact" id="comunidade"><div className="tl-container tl-two-cols">
+    <ComingSoon
+      className="tl-community"
+      message="A Comunidade está sendo preparada. Enquanto isso, participe do grupo oficial da seConecta."
+      action={<a href={process.env.NEXT_PUBLIC_SECONNECTA_WHATSAPP_COMMUNITY_URL ?? "https://chat.whatsapp.com/"} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#079272] px-5 text-[10px] font-semibold text-white no-underline"><MessageCircle size={14} />Entrar no grupo do WhatsApp</a>}
+    ><section className="tl-section tl-community tl-community-compact" id="comunidade"><div className="tl-container tl-two-cols">
       <Reveal className="tl-copy"><span className="tl-label">Pessoas aceleram pessoas</span><h2>Você não precisa crescer sozinho.</h2><p>Estudantes que criam, pesquisam e compartilham. Mentores que abrem portas. Amizades que tornam novos caminhos possíveis.</p><a className="tl-text-link" href="#">Conhecer a comunidade <span>›</span></a></Reveal>
       <Reveal className="tl-community-list">{[["Criadores", "Transformam descobertas em conteúdo."], ["Pesquisadores", "Investigam perguntas que importam."], ["Construtores", "Criam projetos para outros estudantes."], ["Conectores", "Aproximam pessoas e oportunidades."]].map(([title, text], index) => <div key={title}><span>0{index + 1}</span><div><b>{title}</b><small>{text}</small></div><ArrowUpRight size={17} /></div>)}</Reveal>
-    </div></section>
+    </div></section></ComingSoon>
     </div>
 
     <AnimatePresence>{showNewsletterCue && <motion.a className="tl-news-cue" href="#newsletter" aria-label="Receber a seleção semanal de oportunidades" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={{ duration: .25 }}><Mail size={14} /><span><small>Uma seleção por semana</small><b>Receber newsletter</b></span><i aria-hidden="true">›</i></motion.a>}</AnimatePresence>

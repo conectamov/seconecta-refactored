@@ -27,7 +27,11 @@ import { useEffect, useMemo, useRef, useState, type Dispatch, type MouseEvent as
 import { SiteHeader } from "@/components/site-header";
 import { OpportunityWorkspaceNav } from "@/components/opportunity-workspace-nav";
 import { useOpportunityJourney } from "@/components/opportunity-journey-provider";
+import { OpportunityShareModal, type ShareableOpportunity } from "@/components/opportunity-share-modal";
+import { SelectBox } from "@/components/ui/select-box";
 import { useJourneyOnboarding } from "@/hooks/use-journey-onboarding";
+import { getOpportunityDetail } from "@/data/opportunity-details";
+import { getOpportunityCanonicalPath } from "@/services/opportunity-seo-service";
 import type { OnboardingProfile } from "@/types/onboarding";
 import type { OpportunityJourney } from "@/types/opportunity-journey";
 import { getTaxonomyFromSearch, OPPORTUNITY_TYPES, THEMES, type OpportunityType, type Theme } from "@/types/taxonomy";
@@ -325,12 +329,14 @@ function OpportunityCard({
   journey,
   onStartJourney,
   onRemoveJourney,
+  onShare,
   compact = false,
 }: {
   opportunity: Opportunity;
   journey?: OpportunityJourney;
   onStartJourney: (opportunity: Opportunity) => void;
   onRemoveJourney: (opportunityId: number) => void;
+  onShare: (opportunity: ShareableOpportunity) => void;
   compact?: boolean;
 }) {
   const metadata = opportunityMetadata[opportunity.id];
@@ -354,7 +360,7 @@ function OpportunityCard({
       <div className="opportunity-card-topline">
         <span className="opportunity-category">{opportunityMetadata[opportunity.id].opportunityTypes[0]}</span>
         <div className="opportunity-actions">
-          <button className="icon-button" type="button" aria-label={`Compartilhar ${opportunity.title}`}>
+          <button className="icon-button" type="button" onClick={() => onShare(opportunity)} aria-label={`Compartilhar ${opportunity.title}`}>
             <Share2 size={17} />
           </button>
           <button
@@ -392,7 +398,7 @@ function OpportunityCard({
           <CalendarDays size={15} />
           <span>{deadline.label}</span>
         </div>
-        <Link className="card-open-button" href={`/explorar/${opportunity.id}`} aria-label={`Ver detalhes de ${opportunity.title}`}>
+        <Link className="card-open-button" href={getOpportunityDetail(opportunity.id) ? getOpportunityCanonicalPath(getOpportunityDetail(opportunity.id)!) : `/explorar/${opportunity.id}`} aria-label={`Ver detalhes de ${opportunity.title}`}>
           Ver oportunidade <ArrowRight size={16} />
         </Link>
       </div>
@@ -449,12 +455,13 @@ export default function OpportunitiesPage() {
   const [visibleCount, setVisibleCount] = useState(6);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [recommendationInfoOpen, setRecommendationInfoOpen] = useState(false);
+  const [shareOpportunity, setShareOpportunity] = useState<ShareableOpportunity | null>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const categoryRailRef = useRef<HTMLDivElement>(null);
   const categoryRailDragRef = useRef<{ startX: number; scrollLeft: number } | null>(null);
   const categoryRailDidDragRef = useRef(false);
   const onboardingFiltersInitialized = useRef(false);
-  const saved = journeys.map((journey) => journey.opportunityId);
+  const saved = useMemo(() => journeys.map((journey) => journey.opportunityId), [journeys]);
 
   useEffect(() => {
     if (profile?.themes[0]) setIntent(profile.themes[0]);
@@ -494,10 +501,15 @@ export default function OpportunitiesPage() {
     return metadata.themes.some((theme) => profileThemes.includes(theme)) || metadata.opportunityTypes.some((type) => profile?.opportunityTypes.includes(type)) || metadata.themes.includes(normalizedIntent as Theme) || metadata.opportunityTypes.includes(normalizedIntent as OpportunityType);
   };
   const recommended = useMemo(() => {
+    if (!profile) return [];
     const goalMatches = primaryGoalTerms.length ? opportunities.filter(matchesPrimaryGoal) : [];
     const preferenceMatches = opportunities.filter(matchesPersonalization);
-    return [...goalMatches, ...preferenceMatches, ...opportunities].filter((item, index, items) => items.indexOf(item) === index).slice(0, 3);
-  }, [normalizedIntent, primaryGoal, primaryGoalTerms, profileThemes, profile?.opportunityTypes]);
+    const savedOpportunityIds = new Set(saved);
+    return [...goalMatches, ...preferenceMatches, ...opportunities]
+      .filter((item, index, items) => items.indexOf(item) === index)
+      .filter((item) => !savedOpportunityIds.has(item.id))
+      .slice(0, 3);
+  }, [normalizedIntent, primaryGoal, primaryGoalTerms, profile, profileThemes, profile?.opportunityTypes, saved]);
 
   const searchContext = useMemo(() => {
     if (!query.trim()) return [];
@@ -628,10 +640,11 @@ export default function OpportunitiesPage() {
   };
 
   return (
-    <main className="opportunities-page">
+    <>
       <SiteHeader />
 
-      <OpportunityWorkspaceNav active="explore" />
+      <main className="opportunities-page">
+        <OpportunityWorkspaceNav active="explore" />
 
       <section className="workspace-search" aria-labelledby="workspace-search-title">
         <div className="explore-shell workspace-search-inner">
@@ -641,7 +654,6 @@ export default function OpportunitiesPage() {
             <label htmlFor="opportunity-search" className="sr-only">Pesquisar oportunidades</label>
             <input id="opportunity-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Pesquise por pesquisa científica, IA, bolsas..." autoComplete="off" />
             {query && <button type="button" onClick={() => setQuery("")} aria-label="Limpar pesquisa"><X size={18} /></button>}
-            <span className="search-shortcut">⌘ K</span>
           </div>
           <div className="quick-filters" aria-label="Tópicos populares">
             <span>Experimente:</span>
@@ -677,9 +689,9 @@ export default function OpportunitiesPage() {
                 </motion.div>}</AnimatePresence>
               </div>
             </div>
-            <div className="recommendation-grid">
-              {recommended.map((item) => <OpportunityCard key={item.id} opportunity={item} journey={journeys.find((journey) => journey.opportunityId === item.id)} onStartJourney={startJourney} onRemoveJourney={removeJourney} compact />)}
-            </div>
+            {recommended.length > 0 ? <div className="recommendation-grid">
+              {recommended.map((item) => <OpportunityCard key={item.id} opportunity={item} journey={journeys.find((journey) => journey.opportunityId === item.id)} onStartJourney={startJourney} onRemoveJourney={removeJourney} onShare={setShareOpportunity} compact />)}
+            </div> : <div className="personalization-empty"><span><Check size={18} /></span><div><h3>Suas recomendações atuais já estão salvas.</h3><p>Novas oportunidades aparecerão aqui quando entrarem no catálogo ou suas preferências mudarem.</p></div><button type="button" onClick={() => document.getElementById("all-opportunities")?.scrollIntoView({ behavior: "smooth" })}>Explorar catálogo <ArrowRight size={16} /></button></div>}
           </> : <div className="personalization-empty"><span><Sparkles size={18} /></span><div><h3>Recomendações personalizadas</h3><p>Complete sua jornada em menos de 30 segundos para receber oportunidades selecionadas para você.</p></div><button type="button" onClick={startOnboarding}>Começar minha jornada <ArrowRight size={16} /></button></div>}
         </section>
 
@@ -734,16 +746,23 @@ export default function OpportunitiesPage() {
               <button className="mobile-filter-button" type="button" onClick={() => setFiltersOpen(true)}>
                 <SlidersHorizontal size={17} /> Filtros
               </button>
-              <label className="sort-control">
-                <span>Ordenar por</span>
-                <select value={sort} onChange={(event) => setSort(event.target.value)}>
-                  <option value="recommended">Mais recomendadas</option>
-                  <option value="newest">Mais recentes</option>
-                  <option value="deadline">Encerram primeiro</option>
-                  <option value="popular">Mais populares</option>
-                </select>
-                <ChevronDown size={15} />
-              </label>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-medium text-[#7a847e]">Ordenar por</span>
+                <SelectBox
+                  value={sort}
+                  options={[
+                    { value: "recommended", label: "Mais recomendadas" },
+                    { value: "newest", label: "Mais recentes" },
+                    { value: "deadline", label: "Encerram primeiro" },
+                    { value: "popular", label: "Mais populares" },
+                  ]}
+                  onValueChange={setSort}
+                  ariaLabel="Ordenar oportunidades"
+                  size="compact"
+                  align="end"
+                  className="w-48"
+                />
+              </div>
               <span className="grid-view"><LayoutGrid size={18} /></span>
             </div>
           </div>
@@ -778,7 +797,7 @@ export default function OpportunitiesPage() {
                 <motion.div layout className="feed-grid">
                   <AnimatePresence>
                     {filtered.slice(0, visibleCount).map((item) => (
-                      <OpportunityCard key={item.id} opportunity={item} journey={journeys.find((journey) => journey.opportunityId === item.id)} onStartJourney={startJourney} onRemoveJourney={removeJourney} />
+                      <OpportunityCard key={item.id} opportunity={item} journey={journeys.find((journey) => journey.opportunityId === item.id)} onStartJourney={startJourney} onRemoveJourney={removeJourney} onShare={setShareOpportunity} />
                     ))}
                   </AnimatePresence>
                 </motion.div>
@@ -807,39 +826,41 @@ export default function OpportunitiesPage() {
         </div>
       </footer>
 
-      <AnimatePresence>
-        {filtersOpen && (
-          <>
-            <motion.button className="filter-backdrop" type="button" aria-label="Fechar filtros" onClick={() => setFiltersOpen(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
-            <motion.aside className="mobile-filter-sheet" initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", damping: 30, stiffness: 300 }}>
-              <div className="sheet-handle" />
-              <div className="sheet-title"><strong>Refinar oportunidades</strong><button type="button" onClick={() => setFiltersOpen(false)} aria-label="Fechar"><X size={20} /></button></div>
-              <FilterContent
-                formatAccess={formatAccess}
-                setFormatAccess={(value) => toggleFilter(setFormatAccess, value)}
-                educationLevels={educationLevels}
-                setEducationLevels={(value) => toggleFilter(setEducationLevels, value)}
-                themes={selectedThemes}
-                setThemes={(value) => toggleFilter(setSelectedThemes, value)}
-                opportunityTypes={selectedOpportunityTypes}
-                setOpportunityTypes={(value) => toggleFilter(setSelectedOpportunityTypes, value)}
-                locations={locations}
-                setLocations={(value) => toggleFilter(setLocations, value)}
-                applicationStatuses={applicationStatuses}
-                setApplicationStatuses={(value) => toggleFilter(setApplicationStatuses, value)}
-                durations={durations}
-                setDurations={(value) => toggleFilter(setDurations, value)}
-                competitionLevels={competitionLevels}
-                setCompetitionLevels={(value) => toggleFilter(setCompetitionLevels, value)}
-                languages={languages}
-                setLanguages={(value) => toggleFilter(setLanguages, value)}
-                resetFilters={resetFilters}
-              />
-              <button className="apply-filters" type="button" onClick={() => setFiltersOpen(false)}>Ver {filtered.length} oportunidades</button>
-            </motion.aside>
-          </>
-        )}
-      </AnimatePresence>
-    </main>
+        <AnimatePresence>
+          {filtersOpen && (
+            <>
+              <motion.button className="filter-backdrop" type="button" aria-label="Fechar filtros" onClick={() => setFiltersOpen(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
+              <motion.aside className="mobile-filter-sheet" initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", damping: 30, stiffness: 300 }}>
+                <div className="sheet-handle" />
+                <div className="sheet-title"><strong>Refinar oportunidades</strong><button type="button" onClick={() => setFiltersOpen(false)} aria-label="Fechar"><X size={20} /></button></div>
+                <FilterContent
+                  formatAccess={formatAccess}
+                  setFormatAccess={(value) => toggleFilter(setFormatAccess, value)}
+                  educationLevels={educationLevels}
+                  setEducationLevels={(value) => toggleFilter(setEducationLevels, value)}
+                  themes={selectedThemes}
+                  setThemes={(value) => toggleFilter(setSelectedThemes, value)}
+                  opportunityTypes={selectedOpportunityTypes}
+                  setOpportunityTypes={(value) => toggleFilter(setSelectedOpportunityTypes, value)}
+                  locations={locations}
+                  setLocations={(value) => toggleFilter(setLocations, value)}
+                  applicationStatuses={applicationStatuses}
+                  setApplicationStatuses={(value) => toggleFilter(setApplicationStatuses, value)}
+                  durations={durations}
+                  setDurations={(value) => toggleFilter(setDurations, value)}
+                  competitionLevels={competitionLevels}
+                  setCompetitionLevels={(value) => toggleFilter(setCompetitionLevels, value)}
+                  languages={languages}
+                  setLanguages={(value) => toggleFilter(setLanguages, value)}
+                  resetFilters={resetFilters}
+                />
+                <button className="apply-filters" type="button" onClick={() => setFiltersOpen(false)}>Ver {filtered.length} oportunidades</button>
+              </motion.aside>
+            </>
+          )}
+        </AnimatePresence>
+      </main>
+      <OpportunityShareModal opportunity={shareOpportunity} onClose={() => setShareOpportunity(null)} />
+    </>
   );
 }

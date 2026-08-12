@@ -27,7 +27,7 @@ type CTAContent = {
 function getCTAContent(isOpen: boolean, userState: SidebarCTAUserState, daysLeft?: number, studentCount?: number): CTAContent {
   if (isOpen && userState === "exploring") {
     return {
-      label: "Adicionar à minha jornada",
+      label: "Participar",
       microcopy: daysLeft !== undefined
         ? `Faltam ${daysLeft} dias`
         : studentCount !== undefined

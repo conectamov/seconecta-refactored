@@ -1,35 +1,35 @@
 import type { OpportunityDetail } from "@/data/opportunity-details";
-import type { OpportunityCommunityHub, OpportunityGuide } from "@/types/opportunity-knowledge-hub";
-
-export function getOpportunityGuide(opportunity: OpportunityDetail): OpportunityGuide {
-  return {
-    opportunityId: opportunity.id,
-    updatedAt: "Atualizado nesta semana",
-    articles: [
-      { id: "what", category: "Entenda", title: "O que é esta oportunidade?", summary: opportunity.description, source: "official", href: opportunity.officialUrl, available: true },
-      { id: "requirements", category: "Candidatura", title: "Requisitos e documentos", summary: `${opportunity.requirements.filter((item) => item.required).length} itens obrigatórios organizados em uma lista prática.`, source: "seconecta", available: true },
-      { id: "application", category: "Candidatura", title: "Como funciona a candidatura", summary: "Etapas, ordem recomendada e tempo estimado para concluir cada parte.", source: "seconecta", available: true },
-      { id: "selection", category: "Seleção", title: "Como funciona a seleção", summary: "Critérios conhecidos, entrevistas e o que acontece depois do envio.", source: "official", href: opportunity.officialUrl, available: true },
-      { id: "timeline", category: "Entenda", title: "Cronograma completo", summary: `${opportunity.timeline.length} momentos importantes, das inscrições ao início da experiência.`, source: "official", available: opportunity.timeline.length > 0 },
-      { id: "preparation", category: "Preparação", title: "Guia de preparação", summary: "Uma sequência curta para reunir documentos e preparar uma candidatura clara.", source: "seconecta", available: true },
-      { id: "faq", category: "Referências", title: "Perguntas frequentes", summary: `${opportunity.popularQuestions.length} respostas objetivas sobre elegibilidade, esforço e participação.`, source: "seconecta", available: opportunity.popularQuestions.length > 0 },
-      { id: "resources", category: "Referências", title: "Recursos recomendados", summary: "Guias oficiais e conteúdos selecionados para esta oportunidade.", source: "seconecta", available: true },
-      { id: "templates", category: "Preparação", title: "Modelos e templates", summary: "Estruturas reutilizáveis para textos, recomendações e organização.", source: "community-curated", available: false },
-    ],
-  };
-}
+import type { OpportunityCommunityHub } from "@/types/opportunity-knowledge-hub";
 
 export function getOpportunityCommunityHub(opportunity: OpportunityDetail): OpportunityCommunityHub {
-  const subject = opportunity.type === "Olimpíada" ? "preparação para a próxima fase" : "processo seletivo";
   return {
     opportunityId: opportunity.id,
     opportunitySlug: opportunity.slug,
+    whatsappGroupUrl: process.env.NEXT_PUBLIC_SECONNECTA_WHATSAPP_COMMUNITY_URL ?? "https://chat.whatsapp.com/",
     activeNow: 14 + opportunity.id * 4,
     questions: [
-      { id: "previous-experience", title: opportunity.type === "Pesquisa" ? "Experiência anterior em pesquisa é importante?" : "Quanto pesa ter experiência anterior?", replies: 12, lastActivity: "Há 18 min", author: "Marina A." },
-      { id: "brazil", title: "Alguém de escola pública já foi selecionado?", replies: 8, lastActivity: "Há 1 h", author: "Pedro L." },
-      { id: "profile", title: `O que costuma destacar alguém neste ${subject}?`, replies: 6, lastActivity: "Ontem", author: "Ana C." },
+      { id: "competition", opportunityId: opportunity.id, title: "Quão competitivo é este programa?", preview: `Quero entender o nível esperado e o que realmente diferencia uma candidatura para ${opportunity.title}.`, replies: 12, lastActivity: "Há 18 min", author: "Marina A.", topic: "Processo seletivo", difficulty: "Intermediária", applicationStage: "Explorando" },
+      { id: "eligibility", opportunityId: opportunity.id, title: "Posso me candidatar estando no 2º ano?", preview: "Li os requisitos oficiais, mas fiquei em dúvida sobre como o nível de ensino é considerado.", replies: 8, lastActivity: "Há 1 h", author: "Pedro L.", topic: "Elegibilidade", difficulty: "Inicial", applicationStage: "Explorando" },
+      { id: "motivation-letter", opportunityId: opportunity.id, title: "Como devo preparar minha carta de motivação?", preview: "Quais experiências vale destacar e como evitar que o texto pareça genérico?", replies: 6, lastActivity: "Ontem", author: "Ana C.", topic: "Carta de motivação", difficulty: "Intermediária", applicationStage: "Preparando candidatura" },
+      { id: "brazil", opportunityId: opportunity.id, title: "Alguém do Brasil já foi aprovado antes?", preview: "Gostaria de ouvir como estudantes brasileiros organizaram documentos e preparação.", replies: 9, lastActivity: "Ontem", author: "Lucas R.", topic: "Experiências anteriores", difficulty: "Inicial", applicationStage: "Interessado" },
     ],
+    approvedStudents: opportunity.people.slice(0, 3).map((person, index) => ({
+      id: `approved-${index + 1}`,
+      name: person.name,
+      image: person.image,
+      acceptedYear: 2025 - (index % 2),
+      institution: index === 0 ? "Universidade de São Paulo" : index === 1 ? "Universidade Federal de Minas Gerais" : "Instituto Federal de São Paulo",
+      story: person.journey,
+    })),
+    applicants: opportunity.people.slice(0, 3).map((person, index) => ({
+      id: `applicant-${index + 1}`,
+      name: index === 0 ? "Pedro" : index === 1 ? "Marina" : "João",
+      image: person.image,
+      stage: 2 + index,
+      totalStages: 6,
+      focus: index === 0 ? "Preparando portfólio" : index === 1 ? "Revisando carta de motivação" : "Organizando documentos",
+      lastActive: index === 2 ? "Ativo ontem" : "Ativo hoje",
+    })),
     experiences: [
       { id: "after-applying", title: "O que aprendi depois de me candidatar", excerpt: "O processo foi menos sobre ter um currículo perfeito e mais sobre explicar minhas escolhas.", author: "Luiza Mendes", connection: "Foi participante", readTime: "4 min" },
       { id: "interview", title: "Minha experiência na entrevista", excerpt: "As perguntas buscaram entender como eu pensava, não testar respostas decoradas.", author: "Isadora Lima", connection: "Foi aprovada", readTime: "3 min" },
@@ -48,8 +48,10 @@ export function getOpportunityCommunityHub(opportunity: OpportunityDetail): Oppo
     ],
     sharedResources: [
       { id: "checklist", title: "Checklist para revisar a candidatura", description: "Uma lista curta para conferir documentos, textos e envio.", type: "Template", sharedBy: "Marina Alves", saves: 31, site: "Notion", href: "https://www.notion.so/templates", favicon: "https://www.notion.so/images/favicon.ico" },
-      { id: "essay-example", title: "Estrutura comentada de texto de motivação", description: "Exemplo compartilhado com observações sobre clareza e narrativa.", type: "Exemplo", sharedBy: "Luiza Mendes", saves: 24, site: "Google Docs", href: "https://docs.google.com/", favicon: "https://ssl.gstatic.com/docs/documents/images/kix-favicon7.ico" },
-      { id: "interview-notes", title: "Perguntas para simular uma entrevista", description: "Perguntas organizadas por motivação, trajetória e interesse acadêmico.", type: "Guia", sharedBy: "Rafael Costa", saves: 17, site: "GitHub", href: "https://github.com/", favicon: "https://github.com/favicon.ico" },
+      { id: "essay-example", title: "Melhores cartas de motivação comentadas", description: "Exemplos compartilhados com observações sobre clareza, evidências e narrativa.", type: "Cartas", sharedBy: "Luiza Mendes", saves: 42, site: "Google Docs", href: "https://docs.google.com/", favicon: "https://ssl.gstatic.com/docs/documents/images/kix-favicon7.ico" },
+      { id: "project-examples", title: "Projetos e portfólios de candidaturas aprovadas", description: "Referências práticas para entender profundidade, formato e apresentação.", type: "Exemplos", sharedBy: "Comunidade seConecta", saves: 36, site: "Notion", href: "https://www.notion.so/templates", favicon: "https://www.notion.so/images/favicon.ico" },
+      { id: "interview-notes", title: "Experiências e perguntas de entrevista", description: "Relatos organizados por motivação, trajetória e interesse acadêmico.", type: "Entrevista", sharedBy: "Rafael Costa", saves: 27, site: "GitHub", href: "https://github.com/", favicon: "https://github.com/favicon.ico" },
+      { id: "official-faq", title: "Resumo do FAQ oficial", description: "As respostas oficiais mais importantes, organizadas em linguagem direta.", type: "FAQ oficial", sharedBy: "Equipe seConecta", saves: 51, site: opportunity.organization, href: opportunity.officialUrl, favicon: opportunity.organizationLogo ?? "/icon.png" },
     ],
   };
 }

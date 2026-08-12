@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { OpportunityCommunityHubPage } from "@/components/community/opportunity-community-hub-page";
+import { CommunityPage } from "@/components/community/community-page";
 import { getOpportunityDetailBySlug, opportunitySlugs } from "@/data/opportunity-details";
-import { getOpportunityCommunityHub } from "@/data/opportunity-knowledge-hubs";
 
 type CommunityHubRouteProps = { params: Promise<{ slug: string }>; searchParams: Promise<{ tab?: string }> };
 
@@ -18,10 +17,8 @@ export async function generateMetadata({ params }: CommunityHubRouteProps): Prom
 
 export default async function Page({ params, searchParams }: CommunityHubRouteProps) {
   const { slug } = await params;
-  const { tab } = await searchParams;
+  await searchParams;
   const opportunity = getOpportunityDetailBySlug(slug);
   if (!opportunity) notFound();
-  const validTabs = ["questions", "experiences", "resources", "people"] as const;
-  const initialTab = validTabs.find((item) => item === tab) ?? "questions";
-  return <OpportunityCommunityHubPage opportunity={opportunity} hub={getOpportunityCommunityHub(opportunity)} initialTab={initialTab} />;
+  return <CommunityPage />;
 }

@@ -1,5 +1,13 @@
 import { getOpportunityDetail } from "@/data/opportunity-details";
+import {
+  APPLICATION_CONFIRM_SUBMISSION_ID,
+  APPLICATION_REQUIREMENTS_ID,
+  APPLICATION_SUBMIT_ID,
+  APPLICATION_UNDERSTAND_ID,
+  createRequirementChecklistId,
+} from "@/services/opportunity-journey-service";
 import type { JourneyCommunityActivity, JourneyDailyAction, JourneyGroup, JourneyMaterialGroup, JourneyOpportunityItem, JourneyPlan, JourneyPriority, JourneyReminder, JourneyUpdate } from "@/types/journey-plan";
+import { deriveJourneyStage } from "@/types/opportunity-journey";
 import type { JourneyStage, OpportunityJourney } from "@/types/opportunity-journey";
 import type { OnboardingProfile } from "@/types/onboarding";
 
@@ -11,7 +19,7 @@ function getDaysLeft(note: string) {
 function hydrate(journeys: OpportunityJourney[]): JourneyOpportunityItem[] {
   return journeys.flatMap((relationship) => {
     const opportunity = getOpportunityDetail(relationship.opportunityId);
-    return opportunity ? [{ relationship, opportunity, daysLeft: getDaysLeft(opportunity.deadlineNote) }] : [];
+    return opportunity ? [{ relationship: { ...relationship, stage: deriveJourneyStage(relationship) }, opportunity, daysLeft: getDaysLeft(opportunity.deadlineNote) }] : [];
   });
 }
 
@@ -60,6 +68,26 @@ function opportunityProgress(item: JourneyOpportunityItem) {
     total: item.relationship.workflowStage.total,
     label: item.relationship.workflowStage.label,
   };
+
+  const applicationIds = [
+    APPLICATION_UNDERSTAND_ID,
+    APPLICATION_REQUIREMENTS_ID,
+    ...item.opportunity.requirements.map((requirement) => createRequirementChecklistId(requirement.label)),
+    APPLICATION_SUBMIT_ID,
+    APPLICATION_CONFIRM_SUBMISSION_ID,
+  ];
+  const checklistIds = applicationIds;
+  const completedChecklistIds = new Set(item.relationship.applicationProgress.completedItemIds);
+  const checklistCompleted = checklistIds.filter((id) => completedChecklistIds.has(id)).length;
+  const checklistTotal = checklistIds.length;
+  if (checklistCompleted > 0) {
+    return {
+      completed: checklistCompleted,
+      total: checklistTotal,
+      label: checklistCompleted === checklistTotal ? "Preparação concluída" : `${checklistTotal - checklistCompleted} ${checklistTotal - checklistCompleted === 1 ? "item pendente" : "itens pendentes"}`,
+    };
+  }
+
   const stages: JourneyStage[] = ["interested", "visitedOfficialPage", "preparing", "applied", "waitingForResult", "completed"];
   const index = stages.indexOf(item.relationship.stage);
   const completed = item.relationship.stage === "participating" || item.relationship.stage === "accepted" ? 5 : index >= 0 ? index : 0;
@@ -96,9 +124,9 @@ function createGroups(items: JourneyOpportunityItem[]): JourneyGroup[] {
   const activeStages = new Set(["interested", "visitedOfficialPage", "preparing", "applied", "waitingForResult", "accepted", "participating"]);
   const archivedStages = new Set(["rejected", "completed", "archived"]);
   return [
-    { id: "active", title: "Em andamento", description: "Oportunidades que pedem alguma ação ou acompanhamento.", items: items.filter((item) => activeStages.has(item.relationship.stage)) },
+    { id: "active", title: "Em andamento", description: "Oportunidades que pedem alguma ação ou acompanhamento.", items: items.filter((item) => item.relationship.objective !== "participating" && activeStages.has(item.relationship.stage)) },
     { id: "watching", title: "Acompanhando", description: "Oportunidades mantidas por perto, sem prioridade imediata.", items: items.filter((item) => item.relationship.stage === "watching") },
-    { id: "archived", title: "Arquivadas", description: "Ciclos concluídos ou que não exigem mais atenção.", items: items.filter((item) => archivedStages.has(item.relationship.stage)) },
+    { id: "archived", title: "Arquivadas", description: "Ciclos concluídos ou que não exigem mais atenção.", items: items.filter((item) => item.relationship.objective === "participating" || archivedStages.has(item.relationship.stage)) },
   ];
 }
 
@@ -124,15 +152,15 @@ function createUpdates(items: JourneyOpportunityItem[]): JourneyUpdate[] {
   const first = items[0];
   if (!first) return [];
   const updates: JourneyUpdate[] = [];
-  if (first.relationship.stage === "preparing") updates.push({ id: `checklist-${first.opportunity.id}`, opportunityId: first.opportunity.id, icon: "checklist", text: `Você concluiu uma etapa em ${first.opportunity.title}.`, timestamp: "Há 18 min", actionLabel: "Ver progresso", href: `/explorar/${first.opportunity.id}` });
-  updates.push({ id: `material-${first.opportunity.id}`, opportunityId: first.opportunity.id, icon: "material", text: `Um novo material foi recomendado para ${first.opportunity.title}.`, timestamp: "Há 1 h", actionLabel: "Abrir material", href: `/explorar/${first.opportunity.id}#materiais` });
-  updates.push({ id: `mentor-${first.opportunity.id}`, opportunityId: first.opportunity.id, icon: "mentor", text: `Uma mentora respondeu uma dúvida sobre ${first.opportunity.title}.`, timestamp: "Há 3 h", actionLabel: "Ler resposta", href: `/comunidade?oportunidade=${first.opportunity.id}` });
+  if (first.relationship.stage === "preparing") updates.push({ id: `checklist-${first.opportunity.id}`, opportunityId: first.opportunity.id, icon: "checklist", text: `Etapa concluída em ${first.opportunity.title}. Você avançou.`, timestamp: "Há 18 min", actionLabel: "Ver progresso", href: `/explorar/${first.opportunity.id}` });
+  updates.push({ id: `material-${first.opportunity.id}`, opportunityId: first.opportunity.id, icon: "material", text: `Sua preparação avançou — separamos novos exemplos para ${first.opportunity.title}.`, timestamp: "Há 1 h", actionLabel: "Abrir material", href: `/explorar/${first.opportunity.id}#materiais` });
+  updates.push({ id: `mentor-${first.opportunity.id}`, opportunityId: first.opportunity.id, icon: "mentor", text: `Sua dúvida sobre ${first.opportunity.title} recebeu uma nova resposta.`, timestamp: "Há 3 h", actionLabel: "Ler resposta", href: `/comunidade?oportunidade=${first.opportunity.id}` });
   const deadlineItem = items.find((item) => item.daysLeft !== undefined);
-  if (deadlineItem) updates.push({ id: `deadline-${deadlineItem.opportunity.id}`, opportunityId: deadlineItem.opportunity.id, icon: "deadline", text: `O prazo de ${deadlineItem.opportunity.title} foi confirmado.`, timestamp: "Ontem", actionLabel: "Revisar prazo", href: `/explorar/${deadlineItem.opportunity.id}` });
+  if (deadlineItem) updates.push({ id: `deadline-${deadlineItem.opportunity.id}`, opportunityId: deadlineItem.opportunity.id, icon: "deadline", text: `O prazo de ${deadlineItem.opportunity.title} está a ${deadlineItem.daysLeft} dias. Seu plano foi ajustado.`, timestamp: "Ontem", actionLabel: "Revisar prazo", href: `/explorar/${deadlineItem.opportunity.id}` });
   const resultItem = items.find((item) => item.relationship.stage === "waitingForResult");
   if (resultItem) updates.push({ id: `result-${resultItem.opportunity.id}`, opportunityId: resultItem.opportunity.id, icon: "result", text: `O resultado de ${resultItem.opportunity.title} foi publicado.`, timestamp: "Ontem", actionLabel: "Ver resultado", href: `/explorar/${resultItem.opportunity.id}` });
   const newest = items[items.length - 1];
-  updates.push({ id: `saved-${newest.opportunity.id}`, opportunityId: newest.opportunity.id, icon: "saved", text: `Você adicionou ${newest.opportunity.title} à sua Jornada.`, timestamp: "Há 2 dias", actionLabel: "Ver oportunidade", href: `/explorar/${newest.opportunity.id}` });
+  updates.push({ id: `saved-${newest.opportunity.id}`, opportunityId: newest.opportunity.id, icon: "saved", text: `${newest.opportunity.title} entrou na sua Jornada. O primeiro passo já está pronto.`, timestamp: "Há 2 dias", actionLabel: "Ver oportunidade", href: `/explorar/${newest.opportunity.id}` });
   return updates.slice(0, 6);
 }
 
@@ -175,7 +203,7 @@ function createMission(projects: JourneyPriority[]) {
 }
 
 function createGlobalProgress(items: JourneyOpportunityItem[], projects: JourneyPriority[]) {
-  const completedOpportunities = items.filter((item) => ["accepted", "rejected", "completed", "archived"].includes(item.relationship.stage)).length;
+  const completedOpportunities = items.filter((item) => ["rejected", "completed", "archived"].includes(item.relationship.stage)).length;
   const completedSteps = projects.reduce((total, project) => total + project.progress.completed, 0);
   const weeklyCompleted = Math.max(items.length > 0 ? 1 : 0, Math.min(5, completedSteps));
   return {
@@ -208,8 +236,8 @@ export function createJourneyPlan(journeys: OpportunityJourney[], profile: Onboa
   };
   const enrichedItems = items.map(enrich);
   const observing = enrichedItems.filter((item) => item.relationship.stage === "watching").sort((a, b) => b.relationship.updatedAt.localeCompare(a.relationship.updatedAt));
-  const projects = enrichedItems.filter((item) => !["watching", "accepted", "rejected", "completed", "archived"].includes(item.relationship.stage)).sort((a, b) => priorityScore(b) - priorityScore(a));
-  const accomplishments = enrichedItems.filter((item) => ["accepted", "rejected", "completed", "archived"].includes(item.relationship.stage)).sort((a, b) => b.relationship.updatedAt.localeCompare(a.relationship.updatedAt));
+  const projects = enrichedItems.filter((item) => item.relationship.objective !== "participating" && !["watching", "rejected", "completed", "archived"].includes(item.relationship.stage)).sort((a, b) => priorityScore(b) - priorityScore(a));
+  const accomplishments = enrichedItems.filter((item) => item.relationship.objective === "participating" || ["rejected", "completed", "archived"].includes(item.relationship.stage)).sort((a, b) => b.relationship.updatedAt.localeCompare(a.relationship.updatedAt));
   const priorities = projects.slice(0, 3);
   const dailyActions = createDailyActions(priorities);
   const watchingCount = items.filter((item) => item.relationship.stage === "watching").length;

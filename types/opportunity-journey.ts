@@ -6,6 +6,8 @@
 export type JourneyModelId = "application" | "competition" | "event";
 
 export type OpportunityIntent = "apply" | "follow" | "deciding";
+export type OpportunityObjective = "following" | "applying" | "participating";
+export type ApplicationResult = "pending" | "approved" | "rejected";
 export type OpportunityPriority = "high" | "medium" | "low";
 
 export type JourneyStage =
@@ -43,13 +45,28 @@ export type OpportunityJourney = {
   opportunityId: number;
   userId: string;
   modelId: JourneyModelId;
-  intent: OpportunityIntent;
+  /** The only relationship state the student normally chooses manually. */
+  objective: OpportunityObjective;
   saved: true;
   priority: OpportunityPriority;
-  stage: JourneyStage;
+  /** Application outcome is separate from both the objective and checklist progress. */
+  applicationResult: ApplicationResult;
+  completed: boolean;
+  archived: boolean;
   createdAt: string;
   updatedAt: string;
   officialPageVisitedAt?: string;
+  /** Persists the approval milestone so it can still be celebrated in later stages. */
+  acceptedAt?: string;
+  /**
+   * Preparation progress belongs to the student-opportunity relationship.
+   * IDs reference the opportunity requirements so catalog content can evolve
+   * independently from a student's completed work.
+   */
+  applicationProgress: {
+    completedItemIds: string[];
+    updatedAt: string;
+  };
   /** Optional model-specific stage, e.g. "2ª fase" for an olympiad. */
   workflowStage?: {
     id: string;
@@ -86,11 +103,34 @@ export function createOpportunityJourney({
     opportunityId,
     userId,
     modelId: model.id,
-    intent,
+    objective: intent === "follow" ? "following" : "applying",
     saved: true,
     priority: priority ?? (intent === "follow" ? "low" : "high"),
-    stage: model.initialStageForIntent[intent],
+    applicationResult: "pending",
+    completed: false,
+    archived: false,
+    applicationProgress: { completedItemIds: [], updatedAt: timestamp },
     createdAt: timestamp,
     updatedAt: timestamp,
   };
+}
+
+/**
+ * Compatibility view used by planners and labels. It is always inferred from
+ * objective, checklist progress and result; users never edit it directly.
+ */
+export function deriveJourneyStage(journey: OpportunityJourney): JourneyStage {
+  if (journey.archived) return "archived";
+  if (journey.completed) return "completed";
+  if (journey.objective === "following") return "watching";
+  if (journey.objective === "participating") return "accepted";
+  if (journey.applicationResult === "approved") return "accepted";
+  if (journey.applicationResult === "rejected") return "rejected";
+
+  const completedIds = journey.applicationProgress.completedItemIds;
+  if (completedIds.includes("application:confirm-submission")) return "waitingForResult";
+  if (completedIds.includes("application:submit")) return "applied";
+  if (completedIds.length > 0) return "preparing";
+  if (journey.officialPageVisitedAt) return "visitedOfficialPage";
+  return "interested";
 }

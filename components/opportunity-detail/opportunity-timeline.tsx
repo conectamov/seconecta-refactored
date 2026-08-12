@@ -58,7 +58,7 @@ export function OpportunityTimeline({ steps, currentStepIndex }: OpportunityTime
   // Opportunities without reliable cycle metadata should not show an invented timeline.
   if (safeSteps.length === 0 || currentStepIndex === null) return null;
 
-  return <section aria-label="Ciclo da oportunidade">
+  return <section className="relative z-0 isolate" aria-label="Ciclo da oportunidade">
     <div ref={scrollerRef} className="overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" tabIndex={0}>
       <ol className="grid min-w-[650px] grid-cols-5">{safeSteps.map((step, index) => {
       const isPast = isComplete || (hasCurrentStep && index < currentStepIndex);
@@ -68,7 +68,7 @@ export function OpportunityTimeline({ steps, currentStepIndex }: OpportunityTime
       const nextColor = getStepColor(safeSteps[index + 1]?.title ?? step.title, index + 1);
       return <li ref={index === relevantIndex ? relevantStepRef : undefined} className="relative min-h-[76px] px-2 text-center" title={step.description} key={`${step.title}-${step.date}`}>
         {index < safeSteps.length - 1 && <span className="absolute left-1/2 top-[10px] h-[3px] w-full" style={{ background: `linear-gradient(90deg, ${color.solid}, ${nextColor.solid})`, opacity: isPast ? .9 : isCurrent ? .48 : .2 }} />}
-        <span className="relative z-10 mx-auto grid size-5 place-items-center rounded-full border-2 border-white shadow-sm" style={{ backgroundColor: isCurrent ? color.solid : isPast ? color.solid : color.soft, color: isPast || isCurrent ? "white" : color.solid, boxShadow: isCurrent || isNext ? `0 0 0 5px ${color.soft}` : undefined }}>
+        <span className="relative z-[1] mx-auto grid size-5 place-items-center rounded-full border-2 border-white shadow-sm" style={{ backgroundColor: isCurrent ? color.solid : isPast ? color.solid : color.soft, color: isPast || isCurrent ? "white" : color.solid, boxShadow: isCurrent || isNext ? `0 0 0 5px ${color.soft}` : undefined }}>
           {isPast ? <Check size={11} strokeWidth={3} /> : <span className="size-1.5 rounded-full bg-current" />}
         </span>
         {isCurrent && <span className="mt-2 inline-block rounded-full px-2 py-0.5 text-[7px] font-bold uppercase tracking-[.1em]" style={{ backgroundColor: color.soft, color: color.text }}>Agora</span>}
