@@ -34,9 +34,6 @@ function createFallbackMarkdown(opportunity: OpportunityDetail) {
   const timeline = opportunity.timeline.length
     ? `\n## Cronograma\n\n| Etapa | Data | O que acontece |\n| --- | --- | --- |\n${opportunity.timeline.map((item) => `| ${item.label} | ${item.date} | ${item.detail} |`).join("\n")}\n`
     : "";
-  const faq = opportunity.popularQuestions.length
-    ? `\n## Dúvidas frequentes\n\n${opportunity.popularQuestions.map((item) => `### ${item.question}\n\n${item.answer}`).join("\n\n")}\n`
-    : "";
 
   return `## O que é esta oportunidade
 
@@ -68,13 +65,12 @@ ${requirements}
 ${timeline}
 ## Como funciona a seleção
 
-${opportunity.guidance.body}
+${opportunity.orientation?.paragraphs.join("\n\n") ?? "Consulte a página oficial para entender as etapas e os critérios de seleção desta edição."}
 
-${opportunity.fitSummary}
-${faq}
+${opportunity.fitSummary ?? "Compare os critérios oficiais com seu momento e seus objetivos antes de decidir."}
 ## Referências
 
-- [Página oficial — ${opportunity.organization}](${opportunity.officialUrl})
+${opportunity.officialUrl ? `- [Página oficial — ${opportunity.organization}](${opportunity.officialUrl})` : "- Página oficial ainda não cadastrada"}
 - [Checklist da candidatura](/explorar/${opportunity.id}?secao=requisitos)
 - [Materiais selecionados](/oportunidades/${opportunity.slug}?secao=materiais)
 `;

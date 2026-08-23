@@ -1,7 +1,6 @@
 import { ArrowUpRight, BookOpenCheck, ExternalLink, MessageCircle, Sparkles } from "lucide-react";
-import Image from "next/image";
 import type { OpportunityDetail } from "@/data/opportunity-details";
-import { getOpportunityCommunityHub } from "@/data/opportunity-knowledge-hubs";
+import { whatsappCommunityUrl } from "@/components/whatsapp-help-link";
 
 type CuratedMaterial = {
   id: string;
@@ -52,8 +51,7 @@ function getExtraMaterials(opportunity: OpportunityDetail): CuratedMaterial[] {
 }
 
 function getCuratedMaterials(opportunity: OpportunityDetail): CuratedMaterial[] {
-  const shared = getOpportunityCommunityHub(opportunity).sharedResources;
-  const official: CuratedMaterial = {
+  const official: CuratedMaterial | null = opportunity.officialUrl ? {
     id: "official",
     title: `Informações oficiais de ${opportunity.organization}`,
     description: "Requisitos, datas e regras publicados pela própria organização.",
@@ -62,18 +60,12 @@ function getCuratedMaterials(opportunity: OpportunityDetail): CuratedMaterial[] 
     href: opportunity.officialUrl,
     favicon: opportunity.organizationLogo ?? favicon(new URL(opportunity.officialUrl).hostname),
     reason: "Use esta fonte para confirmar qualquer informação antes de agir.",
-  };
-  const practical = shared.filter((item) => ["checklist", "project-examples", "interview-notes"].includes(item.id)).slice(0, 2).map((item): CuratedMaterial => ({
-    ...item,
-    reason: item.id === "checklist" ? "Evita esquecer documentos e ações perto do prazo." : item.id === "interview-notes" ? "Ajuda a chegar à conversa com exemplos concretos preparados." : "Mostra o nível de clareza e profundidade esperado em projetos.",
-  }));
-  return [official, ...getExtraMaterials(opportunity), ...practical].slice(0, 5);
+  } : null;
+  return [...(official ? [official] : []), ...getExtraMaterials(opportunity)].slice(0, 4);
 }
 
 export function OpportunityMaterialsPanel({ opportunity }: { opportunity: OpportunityDetail }) {
-  const hub = getOpportunityCommunityHub(opportunity);
   const materials = getCuratedMaterials(opportunity);
-  const people = opportunity.people.slice(0, 3);
 
   return <div>
     <header className="mb-7 border-b border-[#e5e9e6] pb-6">
@@ -82,16 +74,7 @@ export function OpportunityMaterialsPanel({ opportunity }: { opportunity: Opport
       <p className="mt-2 max-w-2xl text-xs leading-6 text-[#69756f]">Referências escolhidas pelo que podem destravar na sua preparação — não uma biblioteca genérica.</p>
     </header>
 
-    <section aria-labelledby="material-people-title">
-      <div className="mb-4 flex items-end justify-between gap-4"><div><span className="text-[9px] font-bold uppercase tracking-[.12em] text-[#7d8983]">Pessoas de referência</span><h3 id="material-people-title" className="mt-1 text-lg font-semibold tracking-[-.035em] text-[#29493c]">Quem pode orientar sua preparação</h3></div><span className="hidden text-[8px] text-[#89938e] sm:block">Selecionadas por experiência relacionada</span></div>
-      <div className="grid gap-3 sm:grid-cols-3">{people.map((person) => <article className="rounded-[18px] border border-[#dce4e0] bg-white p-4 shadow-[0_7px_20px_rgba(28,54,43,.035)]" key={person.name}>
-        <div className="flex items-center gap-3"><Image className="size-11 rounded-[13px] object-cover" src={person.image} alt={`Retrato de ${person.name}`} width={44} height={44} /><div className="min-w-0"><h4 className="truncate text-[11px] font-semibold text-[#29493c]">{person.name}</h4><p className="mt-0.5 text-[8px] font-semibold text-[#078166]">{person.role}</p></div></div>
-        <p className="mt-3 line-clamp-2 text-[9px] leading-4 text-[#748079]">{person.journey}</p>
-        <div className="mt-3 flex flex-wrap gap-1.5">{person.helpsWith.slice(0, 2).map((topic) => <span className="rounded-full bg-[#eef5f1] px-2 py-1 text-[7px] font-semibold text-[#607068]" key={topic}>{topic}</span>)}</div>
-      </article>)}</div>
-    </section>
-
-    <section className="mt-9" aria-labelledby="curated-materials-title">
+    <section aria-labelledby="curated-materials-title">
       <div className="mb-4"><span className="text-[9px] font-bold uppercase tracking-[.12em] text-[#7d8983]">Links selecionados</span><h3 id="curated-materials-title" className="mt-1 text-lg font-semibold tracking-[-.035em] text-[#29493c]">O que vale abrir agora</h3></div>
       <div className="divide-y divide-[#e5ebe8] overflow-hidden rounded-[20px] border border-[#d8e1dc] bg-white">{materials.map((material) => <a href={material.href} target="_blank" rel="noopener noreferrer" className="group flex items-start gap-4 p-4 text-[#29493c] no-underline transition hover:bg-[#f7faf8] sm:p-5" key={material.id}>
         <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-[12px] border border-[#e0e6e3] bg-white"><img src={material.favicon} alt="" className="size-5 object-contain" /></span>
@@ -103,7 +86,7 @@ export function OpportunityMaterialsPanel({ opportunity }: { opportunity: Opport
     <aside className="mt-7 flex flex-col gap-5 rounded-[20px] border border-[#bcdacf] bg-[#edf8f3] p-5 sm:flex-row sm:items-center">
       <span className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-white text-[#078166] shadow-sm"><MessageCircle size={18} /></span>
       <div className="min-w-0 flex-1"><span className="text-[8px] font-bold uppercase tracking-[.12em] text-[#078166]">Ajuda humana</span><h3 className="mt-1 text-[13px] font-semibold text-[#29493c]">Quer ajuda para escolher ou usar um material?</h3><p className="mt-1 text-[9px] leading-4 text-[#65756d]">Converse com estudantes no grupo da seConecta no WhatsApp.</p></div>
-      <a href={hub.whatsappGroupUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-[#079272] px-5 text-[9px] font-semibold text-white no-underline transition hover:bg-[#06775e]">Entrar no grupo <ArrowUpRight size={12} /></a>
+      <a href={whatsappCommunityUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-[#079272] px-5 text-[9px] font-semibold text-white no-underline transition hover:bg-[#06775e]">Abrir WhatsApp <ArrowUpRight size={12} /></a>
     </aside>
 
     <p className="mt-4 flex items-center gap-2 text-[8px] leading-4 text-[#8a958f]"><BookOpenCheck size={12} className="shrink-0" />A seConecta organiza referências; requisitos e prazos devem ser confirmados na fonte oficial.</p>

@@ -1,3 +1,5 @@
+import { opportunities, opportunityMetadata } from "@/data/opportunity-catalog";
+
 export type OpportunityDetail = {
   id: number;
   slug: string;
@@ -12,11 +14,11 @@ export type OpportunityDetail = {
   deadline: string;
   deadlineNote: string;
   competitiveness: string;
-  applicationStatus: "open" | "closed" | "upcoming";
+  applicationStatus: "open" | "closed" | "upcoming" | "unknown";
   summary: string;
   description: string;
-  fitSummary: string;
-  orientation: {
+  fitSummary?: string;
+  orientation?: {
     recommendation: "prioritize" | "consider" | "deprioritize";
     headline: string;
     paragraphs: string[];
@@ -27,19 +29,11 @@ export type OpportunityDetail = {
   recommendationReasons: string[];
   overview: { label: string; value: string; detail?: string }[];
   requirements: { label: string; detail: string; required: boolean }[];
-  trajectory: { label: string; context: string; active?: boolean }[];
-  guidance: { title: string; body: string; actions: string[] };
   timeline: { date: string; label: string; detail: string; current?: boolean }[];
-  people: { name: string; role: string; journey: string; image: string; helpsWith: string[] }[];
-  studentJourneys: { name: string; image: string; location: string; steps: string[] }[];
   similar: { id: number; type: string; title: string; fit: string; deadline: string }[];
-  discoveryCategories: { label: string; description: string; query: string }[];
-  popularQuestions: { question: string; answer: string }[];
-  suggestedQuestions: {
-    orientation: string[];
-    requirements: string[];
-    trajectory: string[];
-  };
+  humanVerified?: boolean;
+  lastVerifiedAt?: string | null;
+  canonicalSource?: boolean;
 };
 
 const primaryOpportunity: OpportunityDetail = {
@@ -92,17 +86,6 @@ const primaryOpportunity: OpportunityDetail = {
     { label: "Projeto ou experiência anterior", detail: "Ajuda, mas não é obrigatório", required: false },
     { label: "Entrevista online", detail: "20 minutos para finalistas", required: true },
   ],
-  trajectory: [
-    { label: "Clube ou curso de tecnologia", context: "Uma primeira base" },
-    { label: "Programa de Verão em IA", context: "Você está aqui", active: true },
-    { label: "Iniciação científica", context: "Aprofundar uma pergunta" },
-    { label: "Feira nacional de ciências", context: "Compartilhar resultados" },
-  ],
-  guidance: {
-    title: "Vale considerar com atenção.",
-    body: "Você já demonstrou interesse em pesquisa e Inteligência Artificial. Este programa pode ser uma boa ponte entre curiosidade e experiência prática, mas exige preparação concentrada nesta semana.",
-    actions: ["Comece pelo texto de motivação — é a parte que mais exige reflexão.", "Peça a carta de recomendação até amanhã.", "Reserve dois blocos de 90 minutos para revisar a candidatura."],
-  },
   timeline: [
     { date: "03 jun", label: "Inscrições abertas", detail: "Formulário disponível" },
     { date: "21 jul", label: "Inscrições encerram", detail: "Até 23h59", current: true },
@@ -110,51 +93,31 @@ const primaryOpportunity: OpportunityDetail = {
     { date: "12 ago", label: "Resultados", detail: "Divulgação por e-mail" },
     { date: "02 set", label: "Programa começa", detail: "Encontro de abertura" },
   ],
-  people: [
-    { name: "Luiza Mendes", role: "Foi participante", journey: "Pesquisa aplicada em IA na escola pública", image: "/trajectory-luiza.png", helpsWith: ["candidatura", "rotina do programa"] },
-    { name: "Rafael Costa", role: "É mentor", journey: "Da feira de ciências ao laboratório", image: "/trajectory-rafael.png", helpsWith: ["preparação", "projeto de pesquisa"] },
-    { name: "Isadora Lima", role: "Foi aprovada", journey: "Programação, hackathons e bolsa em tecnologia", image: "/trajectory-isadora.png", helpsWith: ["entrevista", "texto de motivação"] },
-  ],
-  studentJourneys: [
-    { name: "Luiza", image: "/trajectory-luiza.png", location: "Salvador · Escola pública", steps: ["Clube de Ciência", "Programa de Verão em IA", "Pesquisa aplicada", "Feira Brasileira de Ciências"] },
-    { name: "Rafael", image: "/trajectory-rafael.png", location: "Manaus · Ensino médio", steps: ["Curso online", "Projeto autoral", "Programa de Verão em IA", "Iniciação científica"] },
-  ],
   similar: [
     { id: 3, type: "Pesquisa", title: "Iniciação Científica Júnior em Biotecnologia", fit: "Para começar com mentoria", deadline: "Até 31 jul" },
     { id: 4, type: "Bolsa", title: "Bolsa Jovens Talentos em Tecnologia", fit: "Formação mais longa e gratuita", deadline: "Até 28 jul" },
     { id: 7, type: "Competição", title: "Maratona Brasileira de Programação Júnior", fit: "Para colocar conhecimento em prática", deadline: "Até 24 jul" },
   ],
-  discoveryCategories: [
-    { label: "Pesquisa científica", description: "Transforme curiosidade em investigação orientada.", query: "Pesquisa" },
-    { label: "Programas de verão", description: "Experiências intensivas para ampliar repertório.", query: "Programa de Verão" },
-    { label: "Hackathons", description: "Construa projetos em equipe e sob pressão.", query: "Hackathon" },
-    { label: "Olimpíadas", description: "Desenvolva conhecimento por meio de desafios.", query: "Olimpíada" },
-    { label: "Intercâmbios", description: "Descubra caminhos acadêmicos internacionais.", query: "Intercâmbio" },
-  ],
-  popularQuestions: [
-    { question: "Posso participar sendo do 1º ano?", answer: "Sim. Estudantes de qualquer ano do Ensino Médio podem participar, desde que consigam cumprir a carga semanal." },
-    { question: "Preciso saber inglês?", answer: "Não. As atividades e a candidatura são realizadas em português." },
-    { question: "Qual costuma ser o perfil dos selecionados?", answer: "Curiosidade, clareza de motivação e disposição para desenvolver um projeto contam mais do que experiência avançada." },
-    { question: "Quanto tempo leva a candidatura?", answer: "Reserve entre 8 e 12 horas, distribuídas em alguns dias, para preparar e revisar tudo com calma." },
-  ],
-  suggestedQuestions: {
-    orientation: ["Sou competitivo para esta oportunidade?", "Devo priorizá-la entre as que acompanho?", "O que costuma destacar uma candidatura?"],
-    requirements: ["Quanto tempo devo reservar para cada item?", "Quem pode escrever minha recomendação?", "Como começar o texto de motivação?"],
-    trajectory: ["Como esta oportunidade complementa minha jornada?", "Qual pode ser meu próximo passo depois dela?", "Preciso seguir todas essas etapas?"],
-  },
 };
 
-const catalogSummaries: Record<number, Pick<OpportunityDetail, "title" | "organization" | "type" | "officialUrl">> = {
-  1: { title: primaryOpportunity.title, organization: primaryOpportunity.organization, type: primaryOpportunity.type, officialUrl: primaryOpportunity.officialUrl },
-  2: { title: "Olimpíada Brasileira de Matemática — 2ª fase", organization: "OBMEP", type: "Olimpíada", officialUrl: "https://www.obmep.org.br/" },
-  3: { title: "Iniciação Científica Júnior em Biotecnologia", organization: "Laboratório Horizonte", type: "Pesquisa", officialUrl: "https://laboratoriohorizonte.org.br/iniciacao-cientifica" },
-  4: { title: "Bolsa Jovens Talentos em Tecnologia", organization: "Fundação Pró-Futuro", type: "Bolsa", officialUrl: "https://fundacaoprofuturo.org.br/jovens-talentos" },
-  5: { title: "Desafio Nacional de Soluções Climáticas", organization: "Impacta Jovem", type: "Competição", officialUrl: "https://impactajovem.org.br/desafio-climatico" },
-  6: { title: "Summer School de Ciência de Dados", organization: "Universidade Atlântica", type: "Programa de Verão", officialUrl: "https://universidadeatlantica.edu/summer-school-data" },
-  7: { title: "Maratona Brasileira de Programação Júnior", organization: "Sociedade Brasileira de Computação", type: "Competição", officialUrl: "https://www.sbc.org.br/" },
-  8: { title: "Programa Jovens Empreendedores", organization: "Instituto Geração", type: "Mentoria", officialUrl: "https://institutogeracao.org.br/jovens-empreendedores" },
-  9: { title: "Mentoria para Bolsas Internacionais", organization: "Pontes Educação", type: "Mentoria", officialUrl: "https://ponteseducacao.org.br/mentoria-bolsas" },
+const officialUrls: Record<number, string> = {
+  1: primaryOpportunity.officialUrl,
+  2: "https://www.obmep.org.br/",
+  3: "https://laboratoriohorizonte.org.br/iniciacao-cientifica",
+  4: "https://fundacaoprofuturo.org.br/jovens-talentos",
+  5: "https://impactajovem.org.br/desafio-climatico",
+  6: "https://universidadeatlantica.edu/summer-school-data",
+  7: "https://www.sbc.org.br/",
+  8: "https://institutogeracao.org.br/jovens-empreendedores",
+  9: "https://ponteseducacao.org.br/mentoria-bolsas",
 };
+
+const catalogSummaries = Object.fromEntries(opportunities.map((item) => [item.id, {
+  title: item.title,
+  organization: item.organization,
+  type: opportunityMetadata[item.id].opportunityTypes[0],
+  officialUrl: officialUrls[item.id],
+}])) as Record<number, Pick<OpportunityDetail, "title" | "organization" | "type" | "officialUrl">>;
 
 export function getOpportunityDetail(id: number): OpportunityDetail | null {
   const catalogItem = catalogSummaries[id];
@@ -176,7 +139,6 @@ export function getOpportunityDetail(id: number): OpportunityDetail | null {
     description: `${catalogItem.title} oferece uma experiência estruturada para estudantes do Ensino Médio conhecerem a área, desenvolverem habilidades práticas e entenderem os próximos passos possíveis. Consulte a organização responsável para confirmar formato, conteúdo e regras desta edição.`,
     fitSummary: `Faz sentido para estudantes que desejam explorar ${catalogItem.type.toLowerCase()} e transformar interesse em experiência concreta.`,
     recommendationReasons: [catalogItem.type, "Ensino Médio", "Gratuito", "Combina com seus interesses"],
-    trajectory: primaryOpportunity.trajectory.map((step, index) => index === 1 ? { ...step, label: catalogItem.title } : step),
     similar: primaryOpportunity.similar.filter((item) => item.id !== id),
   };
 
