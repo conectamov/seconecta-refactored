@@ -2,7 +2,6 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  ArrowUpRight,
   ArrowRight,
   Bell,
   Bookmark,
@@ -13,14 +12,11 @@ import {
   MessageCircle,
   Search,
   Sparkles,
-  Users,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import seconectaLogo from "@/assets/seconecta-logo.png";
-import { useAuthentication } from "@/components/auth/authentication-provider";
 import { ComingSoon } from "@/components/coming-soon";
 import { SiteHeader } from "@/components/site-header";
 import { useJourneyOnboarding } from "@/hooks/use-journey-onboarding";
@@ -129,18 +125,12 @@ function TrajectorySection() {
 }
 
 export default function LandingPage() {
-  const router = useRouter();
-  const { ready: authenticationReady, isAuthenticated } = useAuthentication();
   const [faq, setFaq] = useState<number | null>(0);
   const [sent, setSent] = useState(false);
   const [showNewsletterCue, setShowNewsletterCue] = useState(false);
   const wheelLock = useRef(false);
   const { startOnboarding: start } = useJourneyOnboarding();
   const subscribe = (event: FormEvent) => { event.preventDefault(); setSent(true); };
-
-  useEffect(() => {
-    if (authenticationReady && isAuthenticated) router.replace("/jornada");
-  }, [authenticationReady, isAuthenticated, router]);
 
   useEffect(() => {
     const visibleSections = new Set<string>();
@@ -151,7 +141,7 @@ export default function LandingPage() {
       setShowNewsletterCue(visibleSections.size > 0);
     }, { threshold: 0.2 });
 
-    ["historias", "comunidade"].forEach((id) => {
+    ["historias"].forEach((id) => {
       const section = document.getElementById(id);
       if (section) observer.observe(section);
     });
@@ -241,10 +231,6 @@ export default function LandingPage() {
     };
   }, []);
 
-  if (!authenticationReady || isAuthenticated) {
-    return <main className="min-h-screen bg-[#fafbf9]"><SiteHeader /><div className="mx-auto mt-20 h-52 w-[min(920px,calc(100%-40px))] animate-pulse rounded-[28px] bg-[#edf2ef]" /></main>;
-  }
-
   return <main className="landing-page">
     <SiteHeader />
 
@@ -296,16 +282,8 @@ export default function LandingPage() {
       <div className="tl-opportunities">{opportunities.map((item) => <Reveal className="tl-opportunity" key={item.title}><div className="tl-opportunity-top"><span>{item.type}</span><button aria-label="Salvar"><Bookmark size={18} /></button></div><h3>{item.title}</h3><p>{item.org}</p><div><span><Clock3 size={15} /> Inscrições até {item.date}</span><b>›</b></div></Reveal>)}</div>
     </div><div className="tl-deadline"><div className="tl-container tl-deadline-inner"><button className="tl-deadline-discover" type="button" onClick={start}><span>Descubra meu próximo passo</span><b aria-hidden="true">›</b></button></div></div></section>
 
-    <TrajectorySection />
+    {/* <TrajectorySection /> — preservada para uma fase futura. */}
 
-    <ComingSoon
-      className="tl-community"
-      message="A Comunidade está sendo preparada. Enquanto isso, participe do grupo oficial da seConecta."
-      action={<a href={process.env.NEXT_PUBLIC_SECONNECTA_WHATSAPP_COMMUNITY_URL ?? "https://chat.whatsapp.com/"} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#079272] px-5 text-[10px] font-semibold text-white no-underline"><MessageCircle size={14} />Entrar no grupo do WhatsApp</a>}
-    ><section className="tl-section tl-community tl-community-compact" id="comunidade"><div className="tl-container tl-two-cols">
-      <Reveal className="tl-copy"><span className="tl-label">Pessoas aceleram pessoas</span><h2>Você não precisa crescer sozinho.</h2><p>Estudantes que criam, pesquisam e compartilham. Mentores que abrem portas. Amizades que tornam novos caminhos possíveis.</p><a className="tl-text-link" href="#">Conhecer a comunidade <span>›</span></a></Reveal>
-      <Reveal className="tl-community-list">{[["Criadores", "Transformam descobertas em conteúdo."], ["Pesquisadores", "Investigam perguntas que importam."], ["Construtores", "Criam projetos para outros estudantes."], ["Conectores", "Aproximam pessoas e oportunidades."]].map(([title, text], index) => <div key={title}><span>0{index + 1}</span><div><b>{title}</b><small>{text}</small></div><ArrowUpRight size={17} /></div>)}</Reveal>
-    </div></section></ComingSoon>
     </div>
 
     <AnimatePresence>{showNewsletterCue && <motion.a className="tl-news-cue" href="#newsletter" aria-label="Receber a seleção semanal de oportunidades" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={{ duration: .25 }}><Mail size={14} /><span><small>Uma seleção por semana</small><b>Receber newsletter</b></span><i aria-hidden="true">›</i></motion.a>}</AnimatePresence>
@@ -316,6 +294,6 @@ export default function LandingPage() {
 
     <section className="tl-final"><div className="tl-container"><Reveal><span className="tl-final-mark"><Sparkles size={20} /></span><h2>Seu próximo passo pode começar agora.</h2><p>Conte o que interessa a você e encontre oportunidades para ir mais longe.</p><CTA onClick={start} inverse /></Reveal></div></section>
 
-    <footer className="tl-footer"><div className="tl-container"><div className="tl-footer-top"><div><Brand /><p>Oportunidades e conexões para acelerar jornadas educacionais.</p></div><div><a href="#oportunidades">Oportunidades</a><a href="#historias">Histórias</a><a href="#comunidade">Comunidade</a></div><div><a href="#">Sobre</a><a href="#">Equipe</a><a href="#">Privacidade</a></div></div><div className="tl-footer-bottom"><span>© 2026 seConecta</span><span>Feito para quem quer ir além.</span></div></div></footer>
+    <footer className="tl-footer"><div className="tl-container"><div className="tl-footer-top"><div><Brand /><p>Oportunidades e conexões para acelerar jornadas educacionais.</p></div><div><a href="#oportunidades">Oportunidades</a><a href="#historias">Histórias</a></div><div><a href="#">Sobre</a><a href="#">Equipe</a><a href="#">Privacidade</a></div></div><div className="tl-footer-bottom"><span>© 2026 seConecta</span><span>Feito para quem quer ir além.</span></div></div></footer>
   </main>;
 }

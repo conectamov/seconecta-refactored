@@ -24,7 +24,7 @@ export default function NotFound() {
             Essa página saiu do mapa.
           </h1>
           <p style={{ margin: 0, color: "#52525b", fontSize: 16, lineHeight: 1.7 }}>
-            A seConecta ajuda estudantes a encontrar oportunidades, acompanhar prazos, descobrir trajetórias e se conectar com a comunidade certa.
+            A seConecta ajuda estudantes a encontrar, entender e salvar oportunidades educacionais.
           </p>
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 28 }}>

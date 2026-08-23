@@ -3,7 +3,8 @@ import { JourneyPage } from "@/components/journey/journey-page";
 
 export const metadata: Metadata = {
   title: "Minha Jornada — seConecta",
-  description: "Priorize oportunidades, acompanhe candidaturas e entenda seu próximo passo.",
+  description: "Consulte as oportunidades que você salvou no seConecta.",
+  robots: { index: false, follow: false },
 };
 
 export default function Page() {

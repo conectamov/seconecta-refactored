@@ -63,22 +63,8 @@ Uma candidatura forte não precisa contar uma trajetória perfeita. Ela mostra *
 | Resultado | Outubro | Acompanhe o canal informado pela organização |
 | Início do programa | Janeiro | Confirme participação e logística |
 
-## Dúvidas frequentes
-
-### Preciso já ter feito pesquisa?
-
-Não necessariamente. Experiências anteriores ajudam, mas curiosidade, iniciativa e capacidade de explicar seus interesses também podem ser relevantes.
-
-### Preciso saber programar?
-
-É importante conferir o edital da edição atual. Quando programação prévia não é obrigatória, demonstrar disposição para aprender continua sendo valioso.
-
-### Posso pedir ajuda para revisar meus textos?
-
-Sim. Uma revisão pode melhorar clareza e estrutura, desde que as ideias e a voz continuem sendo suas.
-
 ## Referências
 
 - [Página oficial do programa](https://www.example.org/)
 - [Checklist da candidatura](/explorar/1?secao=requisitos)
-- [Comunidade seConecta](/explorar/1?secao=comunidade)
+- [Materiais selecionados](/oportunidades/programa-de-verao-em-inteligencia-artificial?secao=materiais)
