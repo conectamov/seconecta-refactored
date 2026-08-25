@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" data-scroll-behavior="smooth">
       <body className={`${manrope.variable} ${newsreader.variable} ${poppins.variable}`}><AuthenticationProvider><JourneyOnboardingProvider><OpportunityJourneyProvider><PreferencesProvider>{children}</PreferencesProvider></OpportunityJourneyProvider></JourneyOnboardingProvider></AuthenticationProvider></body>
     </html>
   );
